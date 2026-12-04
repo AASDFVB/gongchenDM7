@@ -1,0 +1,40 @@
+# ===== 仅上传 software/ 与 ros2_ws_skeleton/ =====
+# 排除其他所有顶层目录与官方仓库文件
+/hardware/
+/Rebot_Arm_description/
+/community/
+/code/
+/ros2_ws/
+/media/
+/assets/
+/tools/
+/.github/
+/LICENSE
+/.lycheeignore
+/README.md
+/README_zh.md
+/README_es.md
+/README_Fr.md
+/README_JP.md
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# colcon 构建产物（可重新生成）
+ros2_ws_skeleton/build/
+ros2_ws_skeleton/install/
+ros2_ws_skeleton/log/
+
+# 虚拟环境
+.venv/
+venv/
+
+# 编辑器 / 日志
+.vscode/
+.idea/
+*.swp
+*.log

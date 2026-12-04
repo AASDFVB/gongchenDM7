@@ -1,0 +1,2 @@
+# 骨架清理 Thu Dec  3 09:39:06 PM CST 2026
+- src/rebotarm_agent (176K): LLM/语音 MCP 服务，主从用不到
