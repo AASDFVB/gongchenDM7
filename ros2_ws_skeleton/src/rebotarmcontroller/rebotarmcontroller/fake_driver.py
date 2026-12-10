@@ -264,7 +264,7 @@ class FakeReBotArmDriver(Node):
 
         gripper_joint_position = float(self.gripper_position * _GRIPPER_HALF_VISUAL_SCALE)
         gripper_joint_velocity = float(self.gripper_velocity * _GRIPPER_HALF_VISUAL_SCALE)
-        msg.name.append("finger_left")
+        msg.name.append("gripper")
         msg.position.append(gripper_joint_position)
         msg.velocity.append(gripper_joint_velocity)
         msg.effort.append(0.0)

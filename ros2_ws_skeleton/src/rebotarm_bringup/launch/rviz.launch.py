@@ -23,7 +23,7 @@ def generate_launch_description():
 
     demo_joint_state = (
         "{header: auto, "
-        "name: [joint1, joint2, joint3, joint4, joint5, joint6, finger_left, finger_right], "
+        "name: [joint1, joint2, joint3, joint4, joint5, joint6, gripper, finger_right], "
         "position: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
     )
 

@@ -113,6 +113,11 @@ class RebotArmEndPose:
 
         self._q_target: np.ndarray = np.zeros(self._n)
         self._qd_target: np.ndarray = np.zeros(self._n)
+        # 每关节减速比（电机转 gear_ratio 圈 = 关节转 1 圈）。
+        # 驱动侧会覆盖此值；None 表示 1:1 直驱。
+        self._gear_ratio: Optional[np.ndarray] = None
+        # 每关节软零位偏移（电机空间）。驱动侧会覆盖。
+        self._soft_zero_offsets: Optional[np.ndarray] = None
         self._gripper_target: float = 0.0
         self._running = False
 
@@ -178,7 +183,14 @@ class RebotArmEndPose:
         send_freq: float = 50.0,
         settle_thresh: float = 0.01,
         timeout: float = 15.0,
+        home_pos: "np.ndarray | None" = None,
     ) -> None:
+        """归零轨迹。
+
+        ``home_pos`` 为**电机原始坐标**下的目标角度。默认 None = 全 0，
+        即传统意义上的"电机零点"。上层若做过软件零点标定，必须传入
+        对应原始坐标（offset）才能回到用户意义上的零位。
+        """
         if not self._running:
             return
 
@@ -186,7 +198,15 @@ class RebotArmEndPose:
         q_curr = q_curr[: self._n]
         q_start = q_curr.copy()
 
-        home_pos = np.zeros(self._n)
+        if home_pos is None:
+            target = np.zeros(self._n)
+        else:
+            target = np.asarray(home_pos, dtype=np.float64).reshape(-1)[: self._n]
+            if target.shape[0] != self._n:
+                raise ValueError(
+                    f"home_pos 长度 {target.shape[0]} 与关节数 {self._n} 不符"
+                )
+        home_pos = target
         q_err = np.abs(home_pos - q_start)
         max_err = float(np.max(q_err))
         if max_err < 0.01:
@@ -217,11 +237,13 @@ class RebotArmEndPose:
             self._q_target[:] = traj[i]
             time.sleep(interval)
 
-        self._q_target[:] = 0.0
+        # 保持目标是 home_pos 本身，不能写死 0：
+        # 上层若做过软件零点标定，home_pos 不等于电机原始 0。
+        self._q_target[:] = home_pos
         settle_deadline = time.monotonic() + 3.0
         while time.monotonic() < settle_deadline:
             q_now, _, _ = self.rebotarm.get_state()
-            if np.max(np.abs(q_now[: self._n])) < settle_thresh:
+            if np.max(np.abs(q_now[: self._n] - home_pos)) < settle_thresh:
                 break
             time.sleep(self._dt)
         self._vlim_override = None
@@ -239,6 +261,14 @@ class RebotArmEndPose:
             return False
 
         q_curr, _, _ = self.rebotarm.get_state()
+        # 电机角 -> 关节角（模型/URDF 空间），减速比 != 1 时必须换算
+        g = getattr(self, "_gear_ratio", None)
+        if g is not None:
+            q_curr = np.asarray(q_curr, dtype=np.float64)[: self._n]
+            offs = getattr(self, "_soft_zero_offsets", None)
+            if offs is not None:
+                q_curr = q_curr - np.asarray(offs, dtype=np.float64)[: self._n]
+            q_curr = q_curr / g
         q_curr = pad_q_for_model(self._model, q_curr, self._n)
         T_target = pos_rot_to_se3(
             np.array([x, y, z]), roll=roll, pitch=pitch, yaw=yaw,
@@ -253,7 +283,16 @@ class RebotArmEndPose:
             print(f"[RebotArmEndPose/IK] IK 未收敛  err={result.error:.3e}")
             return False
 
-        self._q_target = result.q[:self._n].copy()
+        q_joint = result.q[: self._n].copy()
+        # 关节角 -> 电机角（乘 gear 再加软零位），_q_target 是电机空间
+        if g is not None:
+            q_motor = q_joint * g
+            offs = getattr(self, "_soft_zero_offsets", None)
+            if offs is not None:
+                q_motor = q_motor + np.asarray(offs, dtype=np.float64)[: self._n]
+            self._q_target = q_motor
+        else:
+            self._q_target = q_joint
         return True
 
     def move_to_traj(

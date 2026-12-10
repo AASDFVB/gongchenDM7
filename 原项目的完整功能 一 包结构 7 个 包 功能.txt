@@ -1,0 +1,97 @@
+原项目的完整功能
+一、包结构（7 个）
+包	功能
+rebotarmcontroller	核心控制节点（电机、话题、服务、Action）
+rebotarm_bringup	启动文件 + URDF/mesh/配置
+rebotarm_msgs	自定义消息/Action 定义
+rebotarm_moveit_config	MoveIt 运动规划配置
+rebotarm_moveit_demos	示例：画方、抓取放置
+rebotarm_mujoco_rs	MuJoCo 物理仿真
+rebotarm_agent	AI 文本/语音控制（MCP + LLM）
+二、服务（10 个，全部 std_srvs/Trigger 或自定义）
+服务	功能
+/rebotarm/enable	使能电机
+/rebotarm/disable	失能电机
+/rebotarm/safe_home	安全回零
+/rebotarm/gravity_compensation/start	启动重力补偿（示教模式）
+/rebotarm/gravity_compensation/stop	停止重力补偿
+/rebotarm/set_zero	设零点
+/rebotarm/move_to_pose_ik	IK 移动到指定位姿
+/rebotarm/gripper/set	夹爪设位置
+/rebotarm/gripper/open	夹爪张开
+/rebotarm/gripper/close	夹爪闭合
+三、Action（3 个）
+Action	功能
+/rebotarm/move_to_pose	位姿运动（带反馈）
+/rebotarm/follow_joint_trajectory	关节轨迹跟踪（MoveIt 标准接口）
+/rebotarm/gripper/command	夹爪命令
+四、话题
+话题	功能
+/rebotarm/joint_states	关节状态（100Hz）
+/rebotarm/arm_status	机械臂状态
+/rebotarm/joints/jointN/cmd	单关节指令
+/rebotarm/joints/jointN/state	单关节状态
+/rebotarm/gripper/cmd	夹爪指令
+/rebotarm/gripper/state	夹爪状态
+五、高级功能（4 大块）
+1. MoveIt 集成 ⭐
+bash
+
+
+ros2 launch rebotarm_moveit_config demo.launch.py        # 虚拟演示
+ros2 launch rebotarm_moveit_config hardware.launch.py    # 真机
+运动规划（RRT*、OMPL）
+避障、轨迹生成
+可视化拖拽规划
+2. MoveIt 示例
+bash
+
+
+ros2 launch rebotarm_moveit_demos draw_square.launch.py  # 画方
+ros2 launch rebotarm_moveit_demos pick_place.launch.py   # 抓取放置
+3. MuJoCo 物理仿真
+bash
+
+
+ros2 launch rebotarm_mujoco_rs mujoco_rs.launch.py
+物理引擎仿真
+real2sim 同步
+无真机调试
+4. AI Agent（Agent 文本控制）⭐
+bash
+
+
+ros2 launch rebotarm_agent rebotarm_text_agent.launch.py   # 自然语言控制
+ros2 launch rebotarm_agent rebotarm_mcp.launch.py          # MCP 服务
+用自然语言指挥机械臂（"把杯子拿起来"）
+MCP 协议接入大模型
+语音/文本 → 动作规划
+六、启动方式汇总
+bash
+
+
+# 1. 真机 + RViz（基础）
+ros2 launch rebotarm_bringup bringup.launch.py use_rviz:=true
+
+# 2. 假驱动（无硬件）
+ros2 launch rebotarm_bringup fake_rs_bringup.launch.py
+
+# 3. MoveIt 规划
+ros2 launch rebotarm_moveit_config demo.launch.py
+
+# 4. MuJoCo 仿真
+ros2 launch rebotarm_mujoco_rs mujoco_rs.launch.py
+
+# 5. AI 控制
+ros2 launch rebotarm_agent rebotarm_text_agent.launch.py
+七、⚠️ 你的骨架项目 vs 原项目
+功能	原项目	你的骨架
+电机控制、重力补偿	✅	✅
+零点、IK、夹爪	✅	✅
+MoveIt 规划	✅	✅（有配置包）
+MoveIt 示例（画方/抓取）	✅	✅
+MuJoCo 仿真	✅	✅（rebotarm_mujoco）
+AI Agent	✅	❌ 没有
+你缺的主要是 rebotarm_agent（AI 自然语言控制）。
+
+

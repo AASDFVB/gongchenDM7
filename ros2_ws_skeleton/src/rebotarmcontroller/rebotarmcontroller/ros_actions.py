@@ -271,10 +271,13 @@ class ArmActions:
             raise ValueError(
                 f"trajectory joints must match {self._hardware.joint_names}"
             )
-        current, _, _ = self._hardware.get_joint_state()
+        # _q_target 是电机空间，故这里也取电机读数，保持同一坐标系
+        pos, _, _ = self._hardware.arm.get_state()
+        n = self._hardware.arm.arm.num_joints
+        current = np.asarray(pos[:n], dtype=np.float64)
         by_name = {
-            name: float(pos)
-            for name, pos in zip(self._hardware.joint_names, current)
+            name: float(v)
+            for name, v in zip(self._hardware.joint_names, current)
         }
         return np.array([by_name[name] for name in joint_names], dtype=np.float64)
 

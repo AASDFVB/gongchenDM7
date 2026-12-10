@@ -6,7 +6,12 @@ from tkinter import ttk
 
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import (
+    DurabilityPolicy,
+    QoSProfile,
+    ReliabilityPolicy,
+    qos_profile_sensor_data,
+)
 from rebotarm_msgs.msg import ArmStatus
 from sensor_msgs.msg import JointState
 from std_srvs.srv import Trigger
@@ -23,14 +28,18 @@ class SliderSpec:
     unit: str
 
 
+# 限位与 URDF (ReBot_Arm_DM.urdf) 保持一致：
+#   joint1 -180~+180°   joint2 -180~0°    joint3 0~+270°
+#   joint4  -90~+90°    joint5 -140~0°    joint6 -180~+180°
+# joint2 / joint5 上限为软件零点（0），只能负向转
 SLIDERS = [
-    SliderSpec("joint1", "关节1 / 底座旋转", -2.8, 2.8, 0.0, 0.001, "rad"),
-    SliderSpec("joint2", "关节2 / 肩部俯仰", -3.14, 0.0, 0.0, 0.001, "rad"),
-    SliderSpec("joint3", "关节3 / 肘部俯仰", -3.14, 0.0, 0.0, 0.001, "rad"),
-    SliderSpec("joint4", "关节4 / 腕部旋转", -1.87, 1.57, 0.0, 0.001, "rad"),
-    SliderSpec("joint5", "关节5 / 腕部俯仰", -1.57, 1.57, 0.0, 0.001, "rad"),
-    SliderSpec("joint6", "关节6 / 末端旋转", -3.14, 3.14, 0.0, 0.001, "rad"),
-    SliderSpec("finger_left", "夹爪开合", 0.0, 0.05, 0.0, 0.0005, "m"),
+    SliderSpec("joint1", "关节1 / 底座旋转", -3.1416, 3.1416, 0.0, 0.001, "rad"),
+    SliderSpec("joint2", "关节2 / 肩部俯仰", -3.1416, 0.0, 0.0, 0.001, "rad"),
+    SliderSpec("joint3", "关节3 / 肘部俯仰", 0.0, 4.7124, 0.0, 0.001, "rad"),
+    SliderSpec("joint4", "关节4 / 腕部旋转", -1.5708, 1.5708, 0.0, 0.001, "rad"),
+    SliderSpec("joint5", "关节5 / 腕部俯仰", -2.4435, 0.0, 0.0, 0.001, "rad"),
+    SliderSpec("joint6", "关节6 / 末端旋转", -3.1416, 3.1416, 0.0, 0.001, "rad"),
+    SliderSpec("gripper", "夹爪开合", 0.0, 0.04, 0.0, 0.0005, "m"),
 ]
 
 
@@ -39,11 +48,16 @@ class JointSliderGui(Node):
         super().__init__("rebotarm_joint_slider_gui")
 
         self.declare_parameter("joint_state_topic", "/rebotarm/joint_states")
+        self.declare_parameter("real_joint_state_topic", "/rebotarm/real_joint_states")
         self.declare_parameter("publish_hz", 30.0)
         self.declare_parameter("arm_namespace", "rebotarm")
 
         self.topic = str(
             self.get_parameter("joint_state_topic").value or "/rebotarm/joint_states"
+        )
+        self.real_topic = str(
+            self.get_parameter("real_joint_state_topic").value
+            or "/rebotarm/real_joint_states"
         )
         self.publish_hz = max(float(self.get_parameter("publish_hz").value), 1.0)
         self.arm_namespace = str(
@@ -73,16 +87,29 @@ class JointSliderGui(Node):
             self._arm_status_callback,
             latched_qos,
         )
+        # 跟随真机：只订阅「真机角度」这个**独立话题**，不与本节点的发布话题冲突。
+        # 本节点始终是 /rebotarm/joint_states 的唯一发布者。
+        self.create_subscription(
+            JointState,
+            self.real_topic,
+            self._on_external_joint_state,
+            qos_profile_sensor_data,
+        )
 
         self.root = tk.Tk()
         self.root.title("reBotArm real2sim 关节滑块")
-        self.root.geometry("760x590")
-        self.root.minsize(680, 530)
+        self.root.geometry("900x590")
+        self.root.minsize(820, 530)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
         self.values: dict[str, tk.DoubleVar] = {}
         self.value_labels: dict[str, ttk.Label] = {}
         self.continuous_publish = tk.BooleanVar(value=True)
+        self.follow_mode = tk.BooleanVar(value=False)
+        self.follow_status = tk.StringVar(value="手动模式（滑块控制 RViz）")
+        # 真机最新角度（来自 real_topic），follow 模式下原样转发，不做滑块限幅
+        self.real_positions: dict[str, float] = {}
+        self.real_stamp = 0.0
         self.status_text = tk.StringVar()
         self.gc_status_text = tk.StringVar(value="重力补偿：未查询")
 
@@ -151,13 +178,13 @@ class JointSliderGui(Node):
         ttk.Button(controls, text="复位", command=self.reset_all).grid(
             row=0, column=0, padx=(0, 8)
         )
-        ttk.Button(controls, text="夹爪闭合", command=lambda: self.set_gripper(0.0)).grid(
+        ttk.Button(controls, text="夹爪闭合", command=lambda: self.set_gripper(0.04)).grid(
             row=0, column=1, padx=8
         )
-        ttk.Button(controls, text="夹爪半开", command=lambda: self.set_gripper(0.025)).grid(
+        ttk.Button(controls, text="夹爪半开", command=lambda: self.set_gripper(0.02)).grid(
             row=0, column=2, padx=8
         )
-        ttk.Button(controls, text="夹爪全开", command=lambda: self.set_gripper(0.05)).grid(
+        ttk.Button(controls, text="夹爪全开", command=lambda: self.set_gripper(0.0)).grid(
             row=0, column=3, padx=8
         )
         ttk.Button(controls, text="发布一次", command=self._publish_once).grid(
@@ -168,6 +195,17 @@ class JointSliderGui(Node):
             text="连续发布",
             variable=self.continuous_publish,
         ).grid(row=0, column=5, padx=8)
+
+        # 跟随真机：滑块变成只读，位置由外部脚本（读电机角度）驱动
+        ttk.Checkbutton(
+            controls,
+            text="跟随真机",
+            variable=self.follow_mode,
+            command=self._toggle_follow,
+        ).grid(row=0, column=6, padx=8)
+        ttk.Label(controls, textvariable=self.follow_status).grid(
+            row=0, column=7, sticky="w", padx=(6, 0)
+        )
 
         gravity = ttk.LabelFrame(self.root, text="重力补偿", padding=(16, 8, 16, 10))
         gravity.grid(row=3, column=0, sticky="ew", padx=16, pady=(0, 8))
@@ -212,6 +250,7 @@ class JointSliderGui(Node):
 
     def _schedule_publish(self) -> None:
         if rclpy.ok():
+            # 本节点始终是唯一发布者；follow 模式只是把「真机角度」当数据源
             if self.continuous_publish.get():
                 self._publish_once()
             delay_ms = max(int(1000.0 / self.publish_hz), 1)
@@ -225,16 +264,29 @@ class JointSliderGui(Node):
     def _publish_once(self) -> None:
         msg = JointState()
         msg.header.stamp = self.get_clock().now().to_msg()
-        msg.name = [spec.name for spec in SLIDERS]
-        msg.position = [float(self.values[spec.name].get()) for spec in SLIDERS]
-        msg.velocity = [0.0 for _spec in SLIDERS]
-        msg.effort = [0.0 for _spec in SLIDERS]
-        self.publisher.publish(msg)
 
-        gripper = self.values["finger_left"].get()
-        self.status_text.set(
-            f"已发布 {len(msg.name)} 个关节到 {self.topic}，夹爪={gripper:.4f} m"
-        )
+        # follow 模式且真机数据新鲜：直接转发真机角度（不经滑块，避免被限位截断）
+        use_real = self.follow_mode.get() and self.real_positions
+        if use_real:
+            msg.name = [spec.name for spec in SLIDERS if spec.name in self.real_positions]
+            msg.position = [self.real_positions[n] for n in msg.name]
+            self.status_text.set(
+                f"跟随真机：转发 {len(msg.name)} 个关节到 {self.topic}"
+            )
+        else:
+            msg.name = [spec.name for spec in SLIDERS]
+            msg.position = [float(self.values[spec.name].get()) for spec in SLIDERS]
+            if self.follow_mode.get():
+                self.status_text.set("跟随真机：等不到真机角度…")
+            else:
+                gripper = self.values["gripper"].get()
+                self.status_text.set(
+                    f"已发布 {len(msg.name)} 个关节到 {self.topic}，夹爪={gripper:.4f} m"
+                )
+
+        msg.velocity = [0.0] * len(msg.name)
+        msg.effort = [0.0] * len(msg.name)
+        self.publisher.publish(msg)
 
     def reset_all(self) -> None:
         for spec in SLIDERS:
@@ -243,7 +295,7 @@ class JointSliderGui(Node):
         self._publish_once()
 
     def set_gripper(self, value: float) -> None:
-        self.values["finger_left"].set(value)
+        self.values["gripper"].set(value)
         self._refresh_value_label(SLIDERS[-1])
         self._publish_once()
 
@@ -292,6 +344,39 @@ class JointSliderGui(Node):
         state = "运行中" if active else "未运行"
         detail = msg.state_machine or "UNKNOWN"
         self.gc_status_text.set(f"重力补偿：{state} / {detail}")
+
+    def _on_external_joint_state(self, msg: JointState) -> None:
+        """真机角度（独立话题）→ 保存 + 同步滑块显示。
+
+        注意：滑块只是「显示」，真正发布用的是 self.real_positions 原值，
+        所以真机角度超出滑块量程时也不会被截断。
+        """
+        if not self.follow_mode.get():
+            return
+        for name, val in zip(msg.name, msg.position):
+            self.real_positions[name] = float(val)
+        self.real_stamp = self.get_clock().now().nanoseconds / 1e9
+        for spec in SLIDERS:
+            if spec.name not in self.real_positions:
+                continue
+            val = self.real_positions[spec.name]
+            if abs(self.values[spec.name].get() - val) > 1e-4:
+                self.values[spec.name].set(val)
+                self._refresh_value_label(spec)
+        self.follow_status.set("跟随真机中…")
+
+    def _toggle_follow(self) -> None:
+        on = self.follow_mode.get()
+        self.follow_status.set(
+            "跟随真机（滑块只读）" if on else "手动模式（滑块控制 RViz）"
+        )
+        if not on:
+            # 退出跟随时，把滑块对齐到真机最后位置，避免模型瞬间跳变
+            for spec in SLIDERS:
+                if spec.name in self.real_positions:
+                    self.values[spec.name].set(self.real_positions[spec.name])
+                    self._refresh_value_label(spec)
+            self._publish_once()
 
     def close(self) -> None:
         self.root.quit()

@@ -28,6 +28,9 @@ models:
         arm_control_mode: posvel
         mit_kp: [120.0, 120.0, 120.0, 18.0, 18.0, 18.0]
         mit_kd: [8.0, 8.0, 8.0, 2.0, 2.0, 2.0]
+        # 减速比：电机转 gear_ratio 圈 = 关节转 1 圈。
+        # joint3 实测 2:1（电机转 2 圈、输出 1 圈），其余直驱 1:1。
+        gear_ratio: [1.0, 1.0, 2.0, 1.0, 1.0, 1.0]
       gravity_compensation:
         kp: 1.5
         kd: 1.0

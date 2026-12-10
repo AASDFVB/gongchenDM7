@@ -1,457 +1,526 @@
-<?xml version='1.0' encoding='utf-8'?>
-<robot name="ReBot_Arm_DM">
-  <material name="gripper_finger_black">
-    <color rgba="0.066667 0.074510 0.070588 1" />
-  </material>
-  <material name="gripper_carriage_grey">
-    <color rgba="0.239 0.278 0.271 1" />
-  </material>
-  <material name="gripper_rack_metal">
-    <color rgba="0.831373 0.847059 0.831373 1" />
-  </material>
-  <material name="gripper_seeed_yellow">
-    <color rgba="0.725 0.835 0.118 1" />
-  </material>
-  <material name="gripper_hardware_black">
-    <color rgba="0.019608 0.027451 0.023529 1" />
-  </material>
-  <material name="gripper_base_metal">
-    <color rgba="0.831373 0.847059 0.831373 1" />
-  </material>
-  <material name="anodized_grey">
-    <color rgba="0.831373 0.847059 0.831373 1" />
-  </material>
-  <material name="silver_trim">
-    <color rgba="0.878431 0.890196 0.874510 1" />
-  </material>
-  <material name="seeed_yellow">
-    <color rgba="0.73 0.84 0.12 1" />
-  </material>
-  <material name="matte_black">
-    <color rgba="0.066667 0.074510 0.070588 1" />
-  </material>
-  <material name="hardware_black">
-    <color rgba="0.019608 0.027451 0.023529 1" />
-  </material>
-  <link name="base_link">
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="URDF_V1.1_V2.5">
+  <link
+    name="base_link">
     <inertial>
-      <origin xyz="-7.849E-06 -1.1531E-06 0.029841" rpy="0 0 0" />
-      <mass value="0.83660000" />
-      <inertia ixx="0.00133040" ixy="0.00000001" ixz="0.00000000" iyy="0.00213119" iyz="0.00000000" izz="0.00275877" />
+      <origin
+        xyz="0.000281 -0.014502 -0.093137"
+        rpy="0 0 0" />
+      <mass
+        value="5.8468" />
+      <inertia
+        ixx="0.028919"
+        ixy="7.06E-07"
+        ixz="-6.0226E-09"
+        iyy="0.010321"
+        iyz="-2.5786E-06"
+        izz="0.035156" />
     </inertial>
-    <visual name="base_link_silver_trim">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_base_link_silver_trim.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_base_link.STL" />
       </geometry>
-      <material name="silver_trim" />
-    </visual>
-    <visual name="base_link_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_base_link_hardware_black.stl" />
-      </geometry>
-      <material name="hardware_black" />
-    </visual>
-    <visual name="base_link_matte_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_base_link_matte_black.stl" />
-      </geometry>
-      <material name="matte_black" />
+      <material
+        name="">
+        <color
+          rgba="0.89804 0.91765 0.92941 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/base_link.STL" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_base_link.STL" />
       </geometry>
     </collision>
   </link>
-  <link name="link1">
+  <link
+    name="j0_Link">
     <inertial>
-      <origin xyz="0.000113614552951627 -0.000616319527051323 0.0236476372671394" rpy="0 0 0" />
-      <mass value="0.16130000" />
-      <inertia ixx="0.00025207" ixy="0.00000000" ixz="-0.00002832" iyy="0.00015464" iyz="0.00000000" izz="0.00023416" />
+      <origin
+        xyz="-0.0048206 -0.00011494 0.041053"
+        rpy="0 0 0" />
+      <mass
+        value="1.65489" />
+      <inertia
+        ixx="0.00071903"
+        ixy="-1.1493E-08"
+        ixz="5.4947E-08"
+        iyy="0.00046539"
+        iyz="5.1086E-10"
+        izz="0.00053626" />
     </inertial>
-    <visual name="link1_matte_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link1_matte_black.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j0_Link.STL" />
       </geometry>
-      <material name="matte_black" />
-    </visual>
-    <visual name="link1_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link1_hardware_black.stl" />
-      </geometry>
-      <material name="hardware_black" />
-    </visual>
-    <visual name="link1_anodized_grey">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link1_anodized_grey.stl" />
-      </geometry>
-      <material name="anodized_grey" />
+      <material
+        name="">
+        <color
+          rgba="0.89804 0.91765 0.92941 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/link1.STL" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j0_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="joint1" type="revolute">
-    <origin xyz="-8.416E-05 0 0.08465" rpy="0 0 0" />
-    <parent link="base_link" />
-    <child link="link1" />
-    <axis xyz="0 0 1" />
-    <limit lower="-2.8" upper="2.8" effort="27" velocity="50" />
+  <joint
+    name="joint1"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="j0_Link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1416"
+      upper="3.1416"
+      effort="3.5"
+      velocity="12.57" />
   </joint>
-  <link name="link2">
+  <link
+    name="j1_Link">
     <inertial>
-      <origin xyz="-0.13225622308888 -0.0030617036386309 -0.0308306967030205" rpy="0 0 0" />
-      <mass value="1.32660000" />
-      <inertia ixx="0.00073374" ixy="-0.00000043" ixz="0.00000851" iyy="0.01255987" iyz="0.00000128" izz="0.01281387" />
+      <origin
+        xyz="-0.018803 -0.14197 4.0353E-05"
+        rpy="0 0 0" />
+      <mass
+        value="1.14172" />
+      <inertia
+        ixx="0.0035702"
+        ixy="1.0292E-08"
+        ixz="1.0118E-09"
+        iyy="0.0002151"
+        iyz="3.132E-06"
+        izz="0.0033847" />
     </inertial>
-    <visual name="link2_seeed_yellow">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link2_seeed_yellow.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j1_Link.STL" />
       </geometry>
-      <material name="seeed_yellow" />
-    </visual>
-    <visual name="link2_matte_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link2_matte_black.stl" />
-      </geometry>
-      <material name="matte_black" />
-    </visual>
-    <visual name="link2_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link2_hardware_black.stl" />
-      </geometry>
-      <material name="hardware_black" />
-    </visual>
-    <visual name="link2_anodized_grey">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link2_anodized_grey.stl" />
-      </geometry>
-      <material name="anodized_grey" />
+      <material
+        name="">
+        <color
+          rgba="0.64706 0.61961 0.58824 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/link2.STL" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j1_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="joint2" type="revolute">
-    <origin xyz="0.020084 0.031625 0.05555" rpy="-1.5708 0 0" />
-    <parent link="link1" />
-    <child link="link2" />
-    <axis xyz="0 0 -1" />
-    <limit lower="-3.14" upper="0" effort="27" velocity="50" />
+  <joint
+    name="joint2"
+    type="revolute">
+    <origin
+      xyz="0.0300999999999997 0 0.0580000000000002"
+      rpy="0 0 0" />
+    <parent
+      link="j0_Link" />
+    <child
+      link="j1_Link" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-3.1416"
+      upper="0.0"
+      effort="40"
+      velocity="10.47" />
   </joint>
-  <link name="link3">
+  <link
+    name="j2_Link">
     <inertial>
-      <origin xyz="0.121040035791843 -0.0536211076627949 -0.0310137854608077" rpy="0 0 0" />
-      <mass value="0.83530000" />
-      <inertia ixx="0.00046807" ixy="-0.00003456" ixz="-0.00004260" iyy="0.00632695" iyz="0.00000006" izz="0.00648221" />
+      <origin
+        xyz="-0.040199 0.038902 0.012033"
+        rpy="0 0 0" />
+      <mass
+        value="0.77367" />
+      <inertia
+        ixx="0.00012422"
+        ixy="2.3905E-07"
+        ixz="5.1228E-09"
+        iyy="8.3033E-05"
+        iyz="-6.428E-06"
+        izz="9.3339E-05" />
     </inertial>
-    <visual name="link3_seeed_yellow">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link3_seeed_yellow.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j2_Link.STL" />
       </geometry>
-      <material name="seeed_yellow" />
-    </visual>
-    <visual name="link3_matte_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link3_matte_black.stl" />
-      </geometry>
-      <material name="matte_black" />
-    </visual>
-    <visual name="link3_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link3_hardware_black.stl" />
-      </geometry>
-      <material name="hardware_black" />
-    </visual>
-    <visual name="link3_anodized_grey">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link3_anodized_grey.stl" />
-      </geometry>
-      <material name="anodized_grey" />
+      <material
+        name="">
+        <color
+          rgba="0.89804 0.91765 0.92941 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/link3.STL" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j2_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="joint3" type="revolute">
-    <origin xyz="-0.264 0 0" rpy="0 0 0" />
-    <parent link="link2" />
-    <child link="link3" />
-    <axis xyz="0 0 1" />
-    <limit lower="-3.14" upper="0" effort="27" velocity="50" />
+  <joint
+    name="joint3"
+    type="revolute">
+    <origin
+      xyz="0 -0.255 0"
+      rpy="0 0 0" />
+    <parent
+      link="j1_Link" />
+    <child
+      link="j2_Link" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="0.0"
+      upper="4.7124"
+      effort="12"
+      velocity="5.86" />
   </joint>
-  <link name="link4">
+  <link
+    name="j3_Link">
     <inertial>
-      <origin xyz="0.0608200956293136 -0.0511711906613122 -0.030299458623927" rpy="0 0 0" />
-      <mass value="0.52000000" />
-      <inertia ixx="0.00045986" ixy="0.00024219" ixz="-0.00000672" iyy="0.00075258" iyz="-0.00000535" izz="0.00066742" />
+      <origin
+        xyz="-0.0011959 0.074955 0.016455"
+        rpy="0 0 0" />
+      <mass
+        value="0.64905" />
+      <inertia
+        ixx="8.1158E-05"
+        ixy="9.3214E-10"
+        ixz="-3.1433E-07"
+        iyy="0.00011021"
+        iyz="1.6792E-07"
+        izz="9.4096E-05" />
     </inertial>
-    <visual name="link4_seeed_yellow">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link4_seeed_yellow.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j3_Link.STL" />
       </geometry>
-      <material name="matte_black" />
-    </visual>
-    <visual name="link4_matte_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link4_matte_black.stl" />
-      </geometry>
-      <material name="matte_black" />
-    </visual>
-    <visual name="link4_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link4_hardware_black.stl" />
-      </geometry>
-      <material name="hardware_black" />
-    </visual>
-    <visual name="link4_anodized_grey">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link4_anodized_grey.stl" />
-      </geometry>
-      <material name="anodized_grey" />
+      <material
+        name="">
+        <color
+          rgba="0.84706 0.84706 0.84706 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/link4.STL" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j3_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="joint4" type="revolute">
-    <origin xyz="0.2426 -0.054 -0.001625" rpy="0 0 0" />
-    <parent link="link3" />
-    <child link="link4" />
-    <axis xyz="0 0 1" />
-    <limit lower="-1.87" upper="1.57" effort="7" velocity="200" />
+  <joint
+    name="joint4"
+    type="revolute">
+    <origin
+      xyz="-0.0354288581170446 0.0924499999999999 0.0382700000000004"
+      rpy="0 0 0" />
+    <parent
+      link="j2_Link" />
+    <child
+      link="j3_Link" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-1.5708"
+      upper="1.5708"
+      effort="12"
+      velocity="5.86" />
   </joint>
-  <link name="link5">
+  <link
+    name="j4_Link">
     <inertial>
-      <origin xyz="-0.00502802058982517 1.73866206692364E-06 0.0386233236326755" rpy="0 0 0" />
-      <mass value="0.38300000" />
-      <inertia ixx="0.00019772" ixy="-0.00000062" ixz="-0.00002426" iyy="0.00021737" iyz="0.00000002" izz="0.00017191" />
+      <origin
+        xyz="0.058157 0.0031259 3.5991E-05"
+        rpy="0 0 0" />
+      <mass
+        value="0.57831" />
+      <inertia
+        ixx="8.5534E-05"
+        ixy="-1.0118E-09"
+        ixz="-9.3827E-08"
+        iyy="7.0247E-05"
+        iyz="-2.0459E-08"
+        izz="6.8631E-05" />
     </inertial>
-    <visual name="link5_matte_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link5_matte_black.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j4_Link.STL" />
       </geometry>
-      <material name="matte_black" />
-    </visual>
-    <visual name="link5_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link5_hardware_black.stl" />
-      </geometry>
-      <material name="hardware_black" />
-    </visual>
-    <visual name="link5_anodized_grey">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link5_anodized_grey.stl" />
-      </geometry>
-      <material name="anodized_grey" />
+      <material
+        name="">
+        <color
+          rgba="0.89804 0.91765 0.92941 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/link5.STL" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j4_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="joint5" type="revolute">
-    <origin xyz="0.078308 -0.0375 -0.03" rpy="-1.5708 0 0" />
-    <parent link="link4" />
-    <child link="link5" />
-    <axis xyz="0 0 1" />
-    <limit lower="-1.57" upper="1.57" effort="7" velocity="200" />
+  <joint
+    name="joint5"
+    type="revolute">
+    <origin
+      xyz="-0.000181141882955824 0.0819800000009787 0.0262300000000004"
+      rpy="0 0 0" />
+    <parent
+      link="j3_Link" />
+    <child
+      link="j4_Link" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-2.4435"
+      upper="0.0"
+      effort="12"
+      velocity="5.86" />
   </joint>
-  <link name="link6">
+  <link
+    name="j5_Link">
     <inertial>
-      <origin xyz="3.76418727127126E-06 -0.000100908819946677 0.0253308606425965" rpy="0 0 0" />
-      <mass value="0.36630000" />
-      <inertia ixx="0.00015554" ixy="-0.00000" ixz="-0.00000" iyy="0.00015554" iyz="-0.0000" izz="0.00013966" />
+      <origin
+        xyz="0.049957 2.4561E-05 -5.485E-07"
+        rpy="0 0 0" />
+      <mass
+        value="0.68158" />
+      <inertia
+        ixx="0.00029631"
+        ixy="4.1872E-08"
+        ixz="5.4807E-10"
+        iyy="7.6587E-05"
+        iyz="-5.4368E-07"
+        izz="0.00025063" />
     </inertial>
-    <visual name="link6_matte_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link6_matte_black.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j5_Link.STL" />
       </geometry>
-      <material name="matte_black" />
-    </visual>
-    <visual name="link6_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_link6_hardware_black.stl" />
-      </geometry>
-      <material name="hardware_black" />
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/link6.STL" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j5_Link.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="joint6" type="revolute">
-    <origin xyz="0.028008 0 0.04" rpy="0 1.5708 0" />
-    <parent link="link5" />
-    <child link="link6" />
-    <axis xyz="0 0 1" />
-    <limit lower="-3.14" upper="3.14" effort="7" velocity="200" />
+  <joint
+    name="joint6"
+    type="revolute">
+    <origin
+      xyz="0.10515 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="j4_Link" />
+    <child
+      link="j5_Link" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-3.1416"
+      upper="3.1416"
+      effort="12"
+      velocity="3.77" />
   </joint>
-  <link name="end_link">
+  <link
+    name="j6_Link_r">
     <inertial>
-      <origin xyz="-0.0737654295815033 -9.5080995865868E-06 7.04327840286845E-06" rpy="0 0 0" />
-      <mass value="0.5000000" />
-      <inertia ixx="0.00037354" ixy="-0.00000011" ixz="0.00000050" iyy="0.00015830" iyz="0.00000348" izz="0.00045353" />
+      <origin
+        xyz="-0.025538 0.027016 0.00098491"
+        rpy="0 0 0" />
+      <mass
+        value="0.15113" />
+      <inertia
+        ixx="3.0285E-05"
+        ixy="5.4194E-06"
+        ixz="-1.1348E-08"
+        iyy="8.4956E-05"
+        iyz="4.7593E-08"
+        izz="9.5581E-05" />
     </inertial>
-    <visual name="gripper_base_seeed_yellow">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_gripper_base_seeed_yellow.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j6_Link_r.STL" />
       </geometry>
-      <material name="gripper_seeed_yellow" />
-    </visual>
-    <visual name="gripper_base_hardware_black">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_gripper_base_hardware_black.stl" />
-      </geometry>
-      <material name="gripper_hardware_black" />
-    </visual>
-    <visual name="gripper_base_metal">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_gripper_base_metal.stl" />
-      </geometry>
-      <material name="gripper_base_metal" />
+      <material
+        name="">
+        <color
+          rgba="0.77647 0.75686 0.73725 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/gripper_base.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j6_Link_r.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="end_joint" type="fixed">
-    <origin xyz="0 0 0.15539" rpy="0 -1.5708 3.1415" />
-    <parent link="link6" />
-    <child link="end_link" />
-    <axis xyz="0 0 0" />
+  <joint
+    name="finger_right"
+    type="prismatic">
+    <origin
+      xyz="0.14415 0.04425 0"
+      rpy="0 0 0" />
+    <parent
+      link="j5_Link" />
+    <child
+      link="j6_Link_r" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="0"
+      upper="0.04"
+      effort="180"
+      velocity="0.2" />
+    <mimic joint="gripper" multiplier="1" offset="0" />
   </joint>
-  <link name="finger_left_link">
-    <visual name="finger_left_body">
-      <origin xyz="0 0 0" rpy="0 0 0" />
+  <link
+    name="j6_Link_l">
+    <inertial>
+      <origin
+        xyz="-0.025538 -0.027016 -0.00070088"
+        rpy="0 0 0" />
+      <mass
+        value="0.15113" />
+      <inertia
+        ixx="3.0285E-05"
+        ixy="-5.4194E-06"
+        ixz="1.1328E-08"
+        iyy="8.4956E-05"
+        iyz="4.7593E-08"
+        izz="9.5581E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_left_finger_finger_black.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j6_Link_l.STL" />
       </geometry>
-      <material name="gripper_finger_black" />
-    </visual>
-    <visual name="finger_left_carriage">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_left_finger_carriage_grey.stl" />
-      </geometry>
-      <material name="gripper_carriage_grey" />
-    </visual>
-    <visual name="finger_left_travel_stop">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_left_finger_travel_stop_yellow.stl" />
-      </geometry>
-      <material name="gripper_seeed_yellow" />
-    </visual>
-    <visual name="finger_left_crossed_rack">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_left_finger_rack_metal.stl" />
-      </geometry>
-      <material name="gripper_rack_metal" />
+      <material
+        name="">
+        <color
+          rgba="0.77647 0.75686 0.73725 1" />
+      </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/left_finger.stl" />
+        <mesh
+          filename="package://rebotarm_bringup/description/meshes/v25_j6_Link_l.STL" />
       </geometry>
     </collision>
   </link>
-  <joint name="finger_left" type="prismatic">
-    <origin xyz="0 0 0" rpy="0 0 0" />
-    <parent link="end_link" />
-    <child link="finger_left_link" />
-    <axis xyz="0 1 0" />
-    <limit lower="0" upper="0.05" effort="8" velocity="0.08" />
+  <joint
+    name="gripper"
+    type="prismatic">
+    <origin
+      xyz="0.14415 -0.04425 0"
+      rpy="0 0 0" />
+    <parent
+      link="j5_Link" />
+    <child
+      link="j6_Link_l" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="0"
+      upper="0.04"
+      effort="180"
+      velocity="0.2" />
   </joint>
-  <link name="finger_right_link">
-    <visual name="finger_right_body">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_right_finger_finger_black.stl" />
-      </geometry>
-      <material name="gripper_finger_black" />
-    </visual>
-    <visual name="finger_right_carriage">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_right_finger_carriage_grey.stl" />
-      </geometry>
-      <material name="gripper_carriage_grey" />
-    </visual>
-    <visual name="finger_right_travel_stop">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_right_finger_travel_stop_yellow.stl" />
-      </geometry>
-      <material name="gripper_seeed_yellow" />
-    </visual>
-    <visual name="finger_right_crossed_rack">
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/colored_right_finger_rack_metal.stl" />
-      </geometry>
-      <material name="gripper_rack_metal" />
-    </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://rebotarm_bringup/description/meshes/right_finger.stl" />
-      </geometry>
-    </collision>
-  </link>
-  <joint name="finger_right" type="prismatic">
-    <origin xyz="0 0 0" rpy="0 0 0" />
-    <parent link="end_link" />
-    <child link="finger_right_link" />
-    <axis xyz="0 1 0" />
-    <limit lower="-0.05" upper="0" effort="8" velocity="0.08" />
-    <mimic joint="finger_left" multiplier="-1" offset="0" />
+
+  <!-- 末端执行器坐标系（项目 IK 需要） -->
+  <link name="end_link" />
+  <joint
+    name="end_joint"
+    type="fixed">
+    <origin
+      xyz="0.14415 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="j5_Link" />
+    <child
+      link="end_link" />
   </joint>
 </robot>

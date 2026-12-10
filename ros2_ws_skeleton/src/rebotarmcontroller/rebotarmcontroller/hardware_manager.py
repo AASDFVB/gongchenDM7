@@ -11,9 +11,18 @@ import yaml
 
 from .conversions import fk_to_pose
 
-_G_MAX_DIST_M = 0.10
-_G_ANGLE_OPEN = -5.0
-_G_OPEN_SOFT_LIMIT = -5.0
+# 夹爪实测标定（2026-12-09，电机侧物理事实）：
+#   电机 +2.02 rad  ≈ 两指张开 80mm
+#   电机  0.00 rad  ≈ 两指合拢 0mm
+# 语义约定（2026-12-11 用户设定）：
+#   position = 0.00 m  →  闭合（电机 2.02 rad，两指合拢）
+#   position = 0.04 m  →  半开（电机 1.01 rad，两指间距 40mm）
+#   position = 0.08 m  →  全开（电机 0 rad，两指张开 80mm）
+# 即 position 表示「闭合量」：0 = 完全闭合，0.08 = 完全张开。
+_G_MAX_DIST_M = 0.08          # 最大行程 80mm
+_G_ANGLE_CLOSED = 2.02        # position=0（闭合）时的电机角度
+_G_ANGLE_OPEN = 0.0           # position=0.08（全开）时的电机角度
+_G_OPEN_SOFT_LIMIT = 0.0      # 全开软限位
 _G_ARRIVE_TOL = 0.12
 _G_TAU_MAX = 1.5
 _G_DEFAULT_FORCE = 0.30
@@ -25,6 +34,7 @@ _GC_DEFAULT_KP = 1.5
 _GC_DEFAULT_KD = 1.0
 _GC_DEFAULT_TAU_SCALE = 1.0
 _GC_DEFAULT_JOINT_DIRECTION = 1.0
+_GEAR_DEFAULT_RATIO = 1.0
 _GC_DEFAULT_TORQUE_LIMIT = 0.0
 _GC_DEFAULT_TRANSITION_DURATION = 0.5
 
@@ -77,6 +87,11 @@ class HardwareManager:
         self._gripper_pos = 0.0
         self._gripper_vel = 0.0
         self._gripper_torque = 0.0
+        # 软件零点偏移：关节名 -> 该关节在"用户零位"时的电机原始读数
+        # set_zero() 会把当前读数记进来；发布时 pos = 原始 - offset
+        self._soft_zero_offset: dict[str, float] = {}
+        self._soft_zero_path = Path.home() / ".config" / "rebotarm_soft_zero.yaml"
+
         self._gripper_loop_stop = threading.Event()
         self._gripper_loop_thread: threading.Thread | None = None
         self._gripper_loop_running = False
@@ -107,6 +122,9 @@ class HardwareManager:
         ))
 
         self._endpos_ctrl = RebotArmEndPose(self._arm, arm_control_mode="posvel")
+        # 把减速比注入 SDK，让 IK 在关节空间求解、在电机空间写目标
+        if np.any(self._gear_ratio != 1.0):
+            self._endpos_ctrl._gear_ratio = self._gear_ratio.copy()
         # Wrapper manages gripper via its own safety loop; stop the SDK
         # control-loop callback from also sending gripper MIT commands.
         self._endpos_ctrl._has_gripper = False
@@ -131,7 +149,25 @@ class HardwareManager:
 
     @staticmethod
     def _workspace_root() -> Path:
-        return Path(__file__).resolve().parents[3]
+        """定位工作区根目录。
+
+        兼容两种布局：
+          - 源码运行: .../ros2_ws_skeleton/src/rebotarmcontroller/rebotarmcontroller/hardware_manager.py
+          - install 运行: .../install/rebotarmcontroller/lib/python3.X/site-packages/rebotarmcontroller/...
+        策略：优先向上找含 third_party/reBotArm_control_py 的目录，
+             其次找含 src/ 和 install/ 的 colcon 工作区根。
+        """
+        here = Path(__file__).resolve()
+        # 1) 向上找含 third_party/reBotArm_control_py 的目录
+        for parent in here.parents:
+            if (parent / "third_party" / "reBotArm_control_py").exists():
+                return parent
+        # 2) 向上找 colcon 工作区根（同时含 src 和 install）
+        for parent in here.parents:
+            if (parent / "src").is_dir() and (parent / "install").is_dir():
+                return parent
+        # 3) 兜底：原逻辑
+        return here.parents[3]
 
     @classmethod
     def _sdk_candidates(cls) -> list[Path]:
@@ -209,6 +245,35 @@ class HardwareManager:
             raise ValueError("gravity_compensation must be a mapping")
         return gravity_config
 
+    def _read_joint_gear_ratios(self, path: Path | None) -> list[float] | None:
+        """从配置的 ``joints[].gear_ratio`` 读减速比（按 self.joint_names 顺序）。"""
+        if path is None or not path.is_file():
+            return None
+        with open(path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+        joint_map = {
+            str(j.get("name")): j for j in (data.get("joints") or [])
+        }
+        if not joint_map:
+            return None
+        names = list(getattr(self._arm.arm, "joint_names", []) or [])
+        if not names:
+            return None
+        if not any("gear_ratio" in joint_map.get(nm, {}) for nm in names):
+            return None
+        return [float(joint_map.get(nm, {}).get("gear_ratio", 1.0)) for nm in names]
+
+    @staticmethod
+    def _read_control_runtime(path: Path | None) -> dict:
+        """Read ``_runtime.control`` (contains gear_ratio) from resolved config."""
+        if path is None or not path.is_file():
+            return {}
+        with open(path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+        runtime = data.get("_runtime", {}) or {}
+        control = runtime.get("control", {}) or {}
+        return control if isinstance(control, dict) else {}
+
     def _load_gravity_compensation_config(
         self,
         resolved_cfg_path: Path,
@@ -219,6 +284,8 @@ class HardwareManager:
         gravity_config = self._read_gravity_config(resolved_cfg_path)
         requested_config = self._read_gravity_config(requested_cfg_path)
         gravity_config.update(requested_config)
+        control_runtime = self._read_control_runtime(resolved_cfg_path)
+        joint_gears = self._read_joint_gear_ratios(resolved_cfg_path)
 
         n = self._arm.arm.num_joints
         self._gc_kp = self._config_vector(
@@ -245,6 +312,19 @@ class HardwareManager:
             "gravity_compensation.joint_direction",
             _GC_DEFAULT_JOINT_DIRECTION,
         )
+        # 减速比：电机转 gear_ratio 圈 = 关节转 1 圈。
+        # 优先 _runtime.control.gear_ratio，其次各关节自己的 gear_ratio。
+        gear_value = (control_runtime or {}).get("gear_ratio")
+        if gear_value is None:
+            gear_value = joint_gears
+        self._gear_ratio = self._config_vector(
+            gear_value,
+            n,
+            "control.gear_ratio",
+            _GEAR_DEFAULT_RATIO,
+        )
+        if np.any(self._gear_ratio <= 0.0):
+            raise ValueError("control.gear_ratio values must be positive")
         self._gc_torque_limit = self._config_vector(
             gravity_config.get("torque_limit"),
             n,
@@ -312,6 +392,11 @@ class HardwareManager:
         self._state_machine = state
 
     def connect(self) -> None:
+        """连接电机并使能，POS_VEL 目标取"上电时的实际角度"（不跳变）。
+
+        与原版行为一致：上电即使能并锁住当前位置，机械臂不会因目标=0 而跳动。
+        如需手动拖动，先 stop_gravity_compensation() 再 disable()。
+        """
         if self._connected:
             return
         self._arm.connect()
@@ -319,8 +404,14 @@ class HardwareManager:
         self._arm.arm.mode_pos_vel()
         self._arm.arm.enable()
         self._enabled = True
-        self._start_pos_vel_loop()
         self._connected = True
+        # 加载上次保存的软件零点偏移
+        self._load_soft_zero()
+        # 把减速比 + 软零位一起注入 SDK（IK 需要在两个空间之间换算）
+        self._sync_sdk_frames()
+        # 关键：先把当前实际角度写为 POS_VEL 目标，再启动控制环
+        self.hold_current_position()
+        self._start_pos_vel_loop()
         self.init_gripper()
 
     def shutdown(self) -> None:
@@ -341,13 +432,67 @@ class HardwareManager:
             self._enabled = False
 
     def get_joint_state(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """返回**电机空间**的原始读数（减速器之前）。
+
+        ⚠️ 这是软零位 offset 的基准坐标系：软零位是用电机读数标定的，
+        所以这里**不能**做减速比换算，否则 offset 就对不上了。
+        需要关节空间（URDF）值时用 :meth:`get_joint_state_urdf`。
+        """
         pos, vel, torq = self._arm.get_state()
         n = self._arm.arm.num_joints
         return pos[:n], vel[:n], torq[:n]
 
+    def get_joint_state_urdf(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """返回**关节空间**（减速器之后）位置/速度/力矩。
+
+        joint = (motor - soft_zero) / gear_ratio（软零位也在电机空间）
+        """
+        pos, vel, torq = self.get_joint_state()
+        g = getattr(self, "_gear_ratio", None)
+        if g is None or not np.any(g != 1.0):
+            return np.asarray(pos), np.asarray(vel), np.asarray(torq)
+        offs = np.array(
+            [self.soft_zero_offset(nm) for nm in self.joint_names],
+            dtype=np.float64,
+        )
+        return (
+            (np.asarray(pos, dtype=np.float64) - offs) / g,
+            np.asarray(vel, dtype=np.float64) / g,
+            np.asarray(torq, dtype=np.float64) * g,
+        )
+
+    def _sync_sdk_frames(self) -> None:
+        """把减速比和软零位偏移同步给 SDK 的 endpos 控制器。"""
+        ctrl = getattr(self, "_endpos_ctrl", None)
+        if ctrl is None:
+            return
+        gear = getattr(self, "_gear_ratio", None)
+        if gear is not None and np.any(gear != 1.0):
+            ctrl._gear_ratio = np.asarray(gear, dtype=np.float64).copy()
+        offsets = np.array(
+            [self.soft_zero_offset(nm) for nm in self.joint_names],
+            dtype=np.float64,
+        )
+        if np.any(offsets != 0.0):
+            ctrl._soft_zero_offsets = offsets
+
+    def joint_to_motor(self, q_joint: np.ndarray) -> np.ndarray:
+        """URDF 关节角 -> 电机角（乘减速比）。"""
+        q = np.asarray(q_joint, dtype=np.float64)
+        g = getattr(self, "_gear_ratio", None)
+        return q if g is None else q * g
+
+    def motor_to_joint(self, q_motor: np.ndarray) -> np.ndarray:
+        """电机角 -> URDF 关节角（除减速比）。"""
+        q = np.asarray(q_motor, dtype=np.float64)
+        g = getattr(self, "_gear_ratio", None)
+        return q if g is None else q / g
+
     def hold_current_position(self) -> np.ndarray:
-        q, _, _ = self.get_joint_state()
-        current = np.array(q, dtype=np.float64, copy=True)
+        """锁住当前位置：``_q_target`` 是**电机空间**，故直接取电机读数。"""
+        pos, _, _ = self._arm.get_state()
+        n = self._arm.arm.num_joints
+        current = np.array(pos[:n], dtype=np.float64, copy=True)
         self._endpos_ctrl._q_target[:] = current
         return current
 
@@ -397,22 +542,50 @@ class HardwareManager:
         return bool(ok)
 
     def set_zero(self, joint_name: str = "") -> bool:
-        self._stop_control_loop()
-        if joint_name:
-            mot = self._arm._motor_map.get(joint_name)
-            if mot is None:
-                raise KeyError(f"unknown joint: {joint_name}")
-            try:
-                mot.set_zero_position()
-                ok = True
-            except Exception:
-                ok = False
-        else:
-            self._arm.set_zero()
-            ok = True
-        self._enabled = False
-        self.set_state_machine("IDLE")
-        return bool(ok)
+        """软件零点标定：记录当前电机读数作为 offset（不改电机 Flash）。
+
+        发布时 pos = 电机原始读数 - offset，故该姿态在 RViz 中显示为 0。
+        joint_name 为空表示全部关节。
+        """
+        try:
+            q, _, _ = self.get_joint_state()
+            names = self.joint_names
+            targets = names if not joint_name else [joint_name]
+            for name in targets:
+                if name not in names:
+                    raise KeyError(f"unknown joint: {joint_name}")
+                idx = names.index(name)
+                self._soft_zero_offset[name] = float(q[idx])
+            self._save_soft_zero()
+            self.set_state_machine("IDLE")
+            return True
+        except Exception:
+            return False
+
+    def soft_zero_offset(self, joint_name: str) -> float:
+        """取该关节的软件零点偏移（无则 0）"""
+        return float(self._soft_zero_offset.get(joint_name, 0.0))
+
+    def _load_soft_zero(self) -> None:
+        try:
+            import yaml as _yaml
+            if self._soft_zero_path.is_file():
+                data = _yaml.safe_load(self._soft_zero_path.read_text()) or {}
+                self._soft_zero_offset = {
+                    str(k): float(v) for k, v in data.items()
+                }
+        except Exception:
+            self._soft_zero_offset = {}
+
+    def _save_soft_zero(self) -> None:
+        try:
+            import yaml as _yaml
+            self._soft_zero_path.parent.mkdir(parents=True, exist_ok=True)
+            self._soft_zero_path.write_text(
+                _yaml.safe_dump(self._soft_zero_offset, sort_keys=True)
+            )
+        except Exception:
+            pass
 
     def ensure_pos_vel_control(self) -> None:
         if self.mode != "pos_vel":
@@ -431,8 +604,25 @@ class HardwareManager:
 
         The gripper has an independent control loop. Callers that want it
         closed must issue an explicit gripper command after the arm is home.
+
+        归零目标是「软件零点」，不是电机原始零点：
+        SDK 的 safe_home 工作在电机原始坐标，若直接把目标设为 0，
+        会忽略通过 set_zero 标定的软零点，落点偏差 = -offset。
+        因此这里把软零点换算成原始坐标作为目标传送给 SDK。
         """
-        self._endpos_ctrl.safe_home(max_vel=max_vel)
+        # 软零位 offset 本身就是电机空间的读数，SDK 的 home_pos 也是电机空间，
+        # 两者同一坐标，不需要乘减速比。
+        raw_home = np.array(
+            [self.soft_zero_offset(name) for name in self.joint_names],
+            dtype=np.float64,
+        )
+        q_now = self.get_joint_state()[0]
+        print(
+            "[safe_home] raw_now=" + np.array2string(np.asarray(q_now), precision=4)
+            + " raw_home=" + np.array2string(raw_home, precision=4),
+            flush=True,
+        )
+        self._endpos_ctrl.safe_home(max_vel=max_vel, home_pos=raw_home)
         self.set_state_machine("IDLE")
 
     def send_joint_motor_cmd(self, joint_name: str, cmd) -> None:
@@ -591,6 +781,7 @@ class HardwareManager:
         request: bool = False,
         reference: np.ndarray | None = None,
     ) -> np.ndarray:
+        # 返回电机原始读数：该 q 同时用于 MIT 的 pos 目标，必须是原始值
         q = self._arm.arm.get_positions(request_feedback=request)
         ref = reference if reference is not None else self._gravity_comp_q_last
         if ref is not None:
@@ -598,21 +789,36 @@ class HardwareManager:
         self._gravity_comp_q_last = np.array(q, dtype=np.float64, copy=True)
         return self._gravity_comp_q_last.copy()
 
-    def _gravity_torque(self, q: np.ndarray) -> np.ndarray:
+    def _gravity_torque(self, q_motor: np.ndarray) -> np.ndarray:
+        """电机角 -> 关节空间 -> Pinocchio 重力力矩 -> 电机力矩空间。
+
+        模型用的是 URDF 关节角，所以要两步换算：
+          joint = (motor - soft_zero_offset) / gear_ratio
+        算出的关节力矩再乘减速比变回电机侧力矩。
+        """
         from reBotArm_control_py.kinematics import pad_q_for_model
 
-        q_for_model = q * self._gc_joint_direction
-        q_padded = pad_q_for_model(self._gc_model, q_for_model, len(q))
+        raw = np.asarray(q_motor, dtype=np.float64)
+        offs = np.array(
+            [self.soft_zero_offset(nm) for nm in self.joint_names],
+            dtype=np.float64,
+        )
+        q_joint = self.motor_to_joint(raw - offs)
+        q_for_model = q_joint * self._gc_joint_direction
+        q_padded = pad_q_for_model(self._gc_model, q_for_model, len(q_motor))
         tau_g = self._gc_compute_generalized_gravity(
             self._gc_model,
             q_padded,
             self._gc_data,
         )
-        tau_motor = (
-            np.asarray(tau_g[: len(q)], dtype=np.float64)
+        tau_joint = (
+            np.asarray(tau_g[: len(q_motor)], dtype=np.float64)
             * self._gc_joint_direction
             * self._gc_tau_scale
         )
+        # 关节力矩 -> 电机力矩（减速器放大）
+        g = getattr(self, "_gear_ratio", None)
+        tau_motor = tau_joint if g is None else tau_joint * g
         limits = np.where(self._gc_torque_limit > 0.0, self._gc_torque_limit, np.inf)
         return np.clip(tau_motor, -limits, limits)
 
@@ -746,7 +952,8 @@ class HardwareManager:
     def current_pose(self):
         from reBotArm_control_py.kinematics import compute_fk, pad_q_for_model
 
-        q, _, _ = self.get_joint_state()
+        # FK 模型用关节空间（URDF）角
+        q, _, _ = self.get_joint_state_urdf()
         q = pad_q_for_model(self._endpos_ctrl._model, q, len(q))
         position, rotation, _ = compute_fk(self._endpos_ctrl._model, q)
         return fk_to_pose(position, rotation)
@@ -778,26 +985,24 @@ class HardwareManager:
         self._patch_controller_bus(self._gripper_ctrl)
         self._wrap_motor_bus(self._gripper_mot, self._gripper_ctrl._bus_lock)
 
-        try:
-            self._gripper_ctrl.enable_all()
-            time.sleep(0.3)
-        except CallError:
-            pass
-        self._gripper_mot.ensure_mode(Mode.POS_VEL, 1000)
+        # 不使能夹爪：保持失能可手动拨动，仅启动反馈读取环。
+        # 需要夹爪动作时（set_gripper_target / assist）会自行 enable + 切模式。
         self._start_gripper_loop()
 
     def set_gripper_target(self, position_m: float, max_effort: float = 0.0) -> None:
         if self._gripper_mot is None:
             raise RuntimeError("gripper is not initialized")
-        if self._gripper_manual_free or self._gripper_assist_active:
-            from motorbridge import Mode
+        # 始终确保夹爪已使能并处于 POS_VEL（上电默认失能）
+        from motorbridge import Mode
 
-            self._gripper_mot.enable()
-            self._gripper_mot.ensure_mode(Mode.POS_VEL, 1000)
-            self._gripper_manual_free = False
-            self._gripper_assist_active = False
+        self._gripper_mot.enable()
+        self._gripper_mot.ensure_mode(Mode.POS_VEL, 1000)
+        self._gripper_manual_free = False
+        self._gripper_assist_active = False
         distance = float(np.clip(position_m, 0.0, _G_MAX_DIST_M))
-        target = max((distance / _G_MAX_DIST_M) * _G_ANGLE_OPEN, _G_OPEN_SOFT_LIMIT)
+        # 映射：position=0.00 → 闭合(_G_ANGLE_CLOSED=2.02)，position=0.08 → 全开(0)
+        # 与改动前数值完全相同，只是「闭合/全开」的命名按用户设定对调
+        target = _G_ANGLE_CLOSED * (1.0 - distance / _G_MAX_DIST_M)
         effort = _G_DEFAULT_FORCE if max_effort <= 0.0 else float(max_effort)
         with self._gripper_lock:
             self._gripper_target_angle = target
@@ -836,11 +1041,16 @@ class HardwareManager:
         return self._gripper_pos, self._gripper_vel, self._gripper_torque, status
 
     def gripper_position_m(self) -> float:
-        distance = (self._gripper_pos / _G_ANGLE_OPEN) * _G_MAX_DIST_M
-        return float(np.clip(distance, 0.0, _G_MAX_DIST_M))
+        # 电机 2.02 rad（_G_ANGLE_CLOSED）→ position 0.00 m（闭合）
+        # 电机 0 rad（_G_ANGLE_OPEN）     → position 0.08 m（全开）
+        if abs(_G_ANGLE_CLOSED) < 1e-9:
+            return 0.0
+        ratio = float(np.clip(self._gripper_pos / _G_ANGLE_CLOSED, 0.0, 1.0))
+        return float((1.0 - ratio) * _G_MAX_DIST_M)
 
     def gripper_velocity_m(self) -> float:
-        return float(self._gripper_vel * (_G_MAX_DIST_M / _G_ANGLE_OPEN))
+        # 满行程对应 |_G_ANGLE_CLOSED - _G_ANGLE_OPEN| = 2.02 rad
+        return float(self._gripper_vel * (_G_MAX_DIST_M / _G_ANGLE_CLOSED))
 
     def gripper_reached_target(self) -> bool:
         with self._gripper_lock:
@@ -878,10 +1088,11 @@ class HardwareManager:
         from motorbridge import Mode
 
         self._gripper_tick()
+        # 电机行程 0(全开) ~ 2.02(闭合)，两端口都要覆盖
         current = float(np.clip(
             self._gripper_pos,
-            min(0.0, _G_ANGLE_OPEN),
-            max(0.0, _G_ANGLE_OPEN),
+            min(_G_ANGLE_OPEN, _G_ANGLE_CLOSED),
+            max(_G_ANGLE_OPEN, _G_ANGLE_CLOSED),
         ))
         self._gripper_mot.enable()
         self._gripper_mot.ensure_mode(Mode.POS_VEL, 1000)
@@ -927,10 +1138,10 @@ class HardwareManager:
             return 0.0
 
         direction = 1.0 if velocity > 0.0 else -1.0
-        if position >= -_G_ASSIST_LIMIT_MARGIN and direction > 0.0:
-            return 0.0
+        if position >= _G_ANGLE_CLOSED - _G_ASSIST_LIMIT_MARGIN and direction > 0.0:
+            return 0.0  # 已到闭合侧（2.02 rad），不再往里夹
         if position <= _G_ANGLE_OPEN + _G_ASSIST_LIMIT_MARGIN and direction < 0.0:
-            return 0.0
+            return 0.0  # 已到全开侧（0 rad），不再往外推
 
         ramp_span = max(
             self._gripper_assist_velocity_full
@@ -1076,6 +1287,9 @@ class HardwareManager:
 
         with self._gripper_lock:
             assist_active = self._gripper_assist_active
+            manual_free = self._gripper_manual_free
+            active = self._gripper_active
+            target_angle = self._gripper_target_angle
             if assist_active:
                 # Low-pass velocity before deciding the assist direction so
                 # encoder noise cannot chatter the feed-forward torque.
@@ -1086,6 +1300,21 @@ class HardwareManager:
                 assist_velocity = self._gripper_assist_velocity
             else:
                 assist_velocity = 0.0
+
+        # 普通位置控制：必须**每帧**下发 POS_VEL，否则电机只在收到一帧后
+        # 就失去跟随目标（表现为 gripper/set 发一次后夹爪不动）。
+        if not assist_active and active and not manual_free:
+            vlim = (
+                float(self._gripper_cfg.vlim)
+                if self._gripper_cfg is not None
+                else 3.0
+            )
+            try:
+                self._gripper_mot.send_pos_vel(target_angle, vlim)
+            except Exception:
+                pass
+            return
+
         if not assist_active:
             return
 

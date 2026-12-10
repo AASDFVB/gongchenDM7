@@ -3,7 +3,8 @@ Panels:
     Help Height: 70
     Name: Displays
     Property Tree Widget:
-      Expanded: ~
+      Expanded:
+        - /TF1
       Splitter Ratio: 0.5
     Tree Height: 210
   - Class: rviz_common/Views
@@ -228,6 +229,149 @@ Visualization Manager:
       Update Interval: 0
       Value: true
       Visual Enabled: true
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Filter (blacklist): ""
+      Filter (whitelist): ""
+      Frame Timeout: 5
+      Frames:
+        All Enabled: true
+        base_link:
+          Value: true
+        base_link__rviz_visual_colored_base_link_hardware_black:
+          Value: true
+        base_link__rviz_visual_colored_base_link_matte_black:
+          Value: true
+        end_link:
+          Value: true
+        end_link__rviz_visual_colored_gripper_base_hardware_black:
+          Value: true
+        end_link__rviz_visual_colored_gripper_base_metal:
+          Value: true
+        finger_left_link:
+          Value: true
+        finger_left_link__rviz_visual_colored_left_finger_carriage_grey:
+          Value: true
+        finger_left_link__rviz_visual_colored_left_finger_rack_metal:
+          Value: true
+        finger_left_link__rviz_visual_colored_left_finger_travel_stop_yellow:
+          Value: true
+        finger_right_link:
+          Value: true
+        finger_right_link__rviz_visual_colored_right_finger_carriage_grey:
+          Value: true
+        finger_right_link__rviz_visual_colored_right_finger_rack_metal:
+          Value: true
+        finger_right_link__rviz_visual_colored_right_finger_travel_stop_yellow:
+          Value: true
+        j5_Link:
+          Value: true
+        link1:
+          Value: true
+        link1__rviz_visual_colored_link1_anodized_grey:
+          Value: true
+        link1__rviz_visual_colored_link1_hardware_black:
+          Value: true
+        link2:
+          Value: true
+        link2__rviz_visual_colored_link2_anodized_grey:
+          Value: true
+        link2__rviz_visual_colored_link2_hardware_black:
+          Value: true
+        link2__rviz_visual_colored_link2_matte_black:
+          Value: true
+        link3:
+          Value: true
+        link3__rviz_visual_colored_link3_anodized_grey:
+          Value: true
+        link3__rviz_visual_colored_link3_hardware_black:
+          Value: true
+        link3__rviz_visual_colored_link3_matte_black:
+          Value: true
+        link4:
+          Value: true
+        link4__rviz_visual_colored_link4_anodized_grey:
+          Value: true
+        link4__rviz_visual_colored_link4_hardware_black:
+          Value: true
+        link4__rviz_visual_colored_link4_matte_black:
+          Value: true
+        link5:
+          Value: true
+        link5__rviz_visual_colored_link5_anodized_grey:
+          Value: true
+        link5__rviz_visual_colored_link5_hardware_black:
+          Value: true
+        link6:
+          Value: true
+        link6__rviz_visual_colored_link6_hardware_black:
+          Value: true
+      Marker Scale: 0.30000001192092896
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: false
+      Tree:
+        base_link:
+          base_link__rviz_visual_colored_base_link_hardware_black:
+            {}
+          base_link__rviz_visual_colored_base_link_matte_black:
+            {}
+          link1:
+            link1__rviz_visual_colored_link1_anodized_grey:
+              {}
+            link1__rviz_visual_colored_link1_hardware_black:
+              {}
+            link2:
+              link2__rviz_visual_colored_link2_anodized_grey:
+                {}
+              link2__rviz_visual_colored_link2_hardware_black:
+                {}
+              link2__rviz_visual_colored_link2_matte_black:
+                {}
+              link3:
+                link3__rviz_visual_colored_link3_anodized_grey:
+                  {}
+                link3__rviz_visual_colored_link3_hardware_black:
+                  {}
+                link3__rviz_visual_colored_link3_matte_black:
+                  {}
+                link4:
+                  link4__rviz_visual_colored_link4_anodized_grey:
+                    {}
+                  link4__rviz_visual_colored_link4_hardware_black:
+                    {}
+                  link4__rviz_visual_colored_link4_matte_black:
+                    {}
+                  link5:
+                    link5__rviz_visual_colored_link5_anodized_grey:
+                      {}
+                    link5__rviz_visual_colored_link5_hardware_black:
+                      {}
+                    link6:
+                      end_link:
+                        end_link__rviz_visual_colored_gripper_base_hardware_black:
+                          {}
+                        end_link__rviz_visual_colored_gripper_base_metal:
+                          {}
+                        finger_left_link:
+                          finger_left_link__rviz_visual_colored_left_finger_carriage_grey:
+                            {}
+                          finger_left_link__rviz_visual_colored_left_finger_rack_metal:
+                            {}
+                          finger_left_link__rviz_visual_colored_left_finger_travel_stop_yellow:
+                            {}
+                        finger_right_link:
+                          finger_right_link__rviz_visual_colored_right_finger_carriage_grey:
+                            {}
+                          finger_right_link__rviz_visual_colored_right_finger_rack_metal:
+                            {}
+                          finger_right_link__rviz_visual_colored_right_finger_travel_stop_yellow:
+                            {}
+                      link6__rviz_visual_colored_link6_hardware_black:
+                        {}
+      Update Interval: 0
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -266,7 +410,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 0.8500000238418579
+      Distance: 1.15
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -275,17 +419,57 @@ Visualization Manager:
       Focal Point:
         X: 0
         Y: 0
-        Z: 0.2199999988079071
+        Z: 0.26
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.03999999910593033
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.550000011920929
+      Pitch: 0.42
       Target Frame: base_link
       Value: Orbit (rviz_default_plugins)
-      Yaw: 0.7849999666213989
-    Saved: ~
+      Yaw: 0.75
+    Saved:
+      - Class: rviz_default_plugins/Orbit
+        Distance: 0.8500000238418579
+        Enable Stereo Rendering:
+          Stereo Eye Separation: 0.05999999865889549
+          Stereo Focal Distance: 1
+          Swap Stereo Eyes: false
+          Value: false
+        Focal Point:
+          X: 0
+          Y: 0
+          Z: 0.2199999988079071
+        Focal Shape Fixed Size: true
+        Focal Shape Size: 0.03999999910593033
+        Invert Z Axis: false
+        Name: Orbit
+        Near Clip Distance: 0.009999999776482582
+        Pitch: 0.550000011920929
+        Target Frame: base_link
+        Value: Orbit (rviz_default_plugins)
+        Yaw: 0.7849999666213989
+      - Class: rviz_default_plugins/Orbit
+        Distance: 0.8500000238418579
+        Enable Stereo Rendering:
+          Stereo Eye Separation: 0.05999999865889549
+          Stereo Focal Distance: 1
+          Swap Stereo Eyes: false
+          Value: false
+        Focal Point:
+          X: 0
+          Y: 0
+          Z: 0.2199999988079071
+        Focal Shape Fixed Size: true
+        Focal Shape Size: 0.03999999910593033
+        Invert Z Axis: false
+        Name: Orbit
+        Near Clip Distance: 0.009999999776482582
+        Pitch: 0.550000011920929
+        Target Frame: base_link
+        Value: Orbit (rviz_default_plugins)
+        Yaw: 0.7849999666213989
 Window Geometry:
   Displays:
     collapsed: false
@@ -296,5 +480,5 @@ Window Geometry:
   Views:
     collapsed: false
   Width: 1003
-  X: 66
-  Y: 149
+  X: 827
+  Y: 126

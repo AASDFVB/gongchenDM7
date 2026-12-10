@@ -32,9 +32,25 @@ ros2_ws_skeleton/log/
 # 虚拟环境
 .venv/
 venv/
+.venv_viser/
 
 # 编辑器 / 日志
 .vscode/
 .idea/
 *.swp
 *.log
+
+# 调试临时备份（不应进仓库）
+*.bak
+*.bak2
+*.bak_*
+*.bak3
+*.backup_*
+*.orig
+*.rej
+
+# 构建日志归档
+ros2_ws_skeleton/.cleanup_log/
+
+# MuJoCo 临时导出
+ros2_ws_skeleton/mjmodel.xml

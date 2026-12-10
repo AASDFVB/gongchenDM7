@@ -8,10 +8,10 @@ rate: 100
 
 # 真机重力补偿参数。ROS 控制层优先读取这里的配置。
 gravity_compensation:
-  kp: 1.5
-  kd: 1.0
-  joint_direction: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-  tau_scale: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  kp: 0
+  kd: 0
+  joint_direction: [-1.0, 1.0, 1.0, -1.0, 1.0, 1.0]   # joint1/joint4 与 URDF 反向（实测）
+  tau_scale: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
   # 0 表示不增加 ROS 侧限幅，仍保留电机驱动自身的力矩范围保护。
   # 完成各关节真机标定后可改成六个正数，单位 N·m。
   torque_limit: 0.0
@@ -22,7 +22,7 @@ joints:
   - name: joint1
     motor_id: 0x01
     feedback_id: 0x11
-    model: "4340P"
+    model: "4310"
     vendor: "damiao"          # damiao | myactuator | robstride
     MIT:
       kp: 120.0
@@ -30,7 +30,7 @@ joints:
     POS_VEL:
       vel_kp: 0.0125
       vel_ki: 0.004
-      pos_kp: 150.0
+      pos_kp: 50.0
       pos_ki: 0.5
       vlim: 5.0
 
@@ -38,15 +38,15 @@ joints:
   - name: joint2
     motor_id: 0x02
     feedback_id: 0x12
-    model: "4340P"
+    model: "8009"
     vendor: "damiao"
     MIT:
       kp: 120.0
       kd: 8.0
     POS_VEL:
-      vel_kp: 0.0125
+      vel_kp: 0.0125 
       vel_ki: 0.004
-      pos_kp: 150.0
+      pos_kp: 50.0
       pos_ki: 0.5
       vlim: 5.0
 
@@ -56,13 +56,15 @@ joints:
     feedback_id: 0x13
     model: "4340P"
     vendor: "damiao"
+    # 注意：减速比不在这里配，因为本文件是平铺结构、驱动会回退到 SDK 配置。
+    # 减速比在 config/rebotarm_hardware.yaml 的 control.gear_ratio 里配。
     MIT:
       kp: 120.0
       kd: 8.0
     POS_VEL:
       vel_kp: 0.0125
       vel_ki: 0.004
-      pos_kp: 150.0
+      pos_kp: 50.0
       pos_ki: 0.5
       vlim: 5.0
 
@@ -70,7 +72,7 @@ joints:
   - name: joint4
     motor_id: 0x04
     feedback_id: 0x14
-    model: "4310"
+    model: "4340P"
     vendor: "damiao"
     MIT:
       kp: 18.0
@@ -78,7 +80,7 @@ joints:
     POS_VEL:
       vel_kp: 0.0008
       vel_ki: 0.002
-      pos_kp: 50.0
+      pos_kp: 25.0
       pos_ki: 1.0
       vlim: 3.0
 
@@ -86,7 +88,7 @@ joints:
   - name: joint5
     motor_id: 0x05
     feedback_id: 0x15
-    model: "4310"
+    model: "4340P"
     vendor: "damiao"
     MIT:
       kp: 18.0
@@ -94,7 +96,7 @@ joints:
     POS_VEL:
       vel_kp: 0.0008
       vel_ki: 0.002
-      pos_kp: 50.0
+      pos_kp: 25.0
       pos_ki: 1.0
       vlim: 3.0
 
@@ -110,6 +112,6 @@ joints:
     POS_VEL:
       vel_kp: 0.0008
       vel_ki: 0.002
-      pos_kp: 50.0
+      pos_kp: 25.0
       pos_ki: 1.0
       vlim: 3.0

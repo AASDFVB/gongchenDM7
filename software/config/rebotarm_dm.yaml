@@ -10,7 +10,7 @@
 # Each group has its own control mode and is sent independently
 # Kinematics config (URDF path, end-effector frame)
 
-urdf_path: "urdf/DM/urdf/ReBot_Arm_DM.urdf"
+urdf_path: "/home/ubuntu-24-04/Desktop/gongchenDM7/ros2_ws_skeleton/install/rebotarm_bringup/share/rebotarm_bringup/description/urdf/ReBot_Arm_DM.urdf"
 end_effector_frame: "end_link"
 # arm 默认控制模式（仅影响 example/7 和 8 中 RebotArmEndPose 的默认值，显式传入 arm_control_mode 参数时覆盖）
 # Default arm control mode (only affects RebotArmEndPose examples 7 & 8; overridden by explicit arm_control_mode argument)
@@ -29,8 +29,10 @@ joints:
   - name: joint1
     motor_id: 0x01
     feedback_id: 0x11
-    model: "4340P"
+    model: "4310"
     vendor: "damiao"
+    # 减速比：电机转 2 圈 = 关节转 1 圈（2026-12-11 实测确认）
+    gear_ratio: 2.0
     MIT:
       kp: 120.0
       kd: 8.0
@@ -44,7 +46,7 @@ joints:
   - name: joint2
     motor_id: 0x02
     feedback_id: 0x12
-    model: "4340P"
+    model: "8009"
     vendor: "damiao"
     MIT:
       kp: 120.0
@@ -61,6 +63,8 @@ joints:
     feedback_id: 0x13
     model: "4340P"
     vendor: "damiao"
+    # 减速比：电机转 2 圈 = 关节转 1 圈（2026-12-11 实测确认）
+    gear_ratio: 2.0
     MIT:
       kp: 120.0
       kd: 8.0
@@ -74,7 +78,7 @@ joints:
   - name: joint4
     motor_id: 0x04
     feedback_id: 0x14
-    model: "4310"
+    model: "4340P"
     vendor: "damiao"
     MIT:
       kp: 18.0
@@ -89,7 +93,7 @@ joints:
   - name: joint5
     motor_id: 0x05
     feedback_id: 0x15
-    model: "4310"
+    model: "4340P"
     vendor: "damiao"
     MIT:
       kp: 18.0

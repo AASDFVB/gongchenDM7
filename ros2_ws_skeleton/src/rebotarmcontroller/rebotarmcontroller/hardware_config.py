@@ -156,6 +156,8 @@ def _add_runtime_config(data: dict[str, Any]) -> None:
             "arm_control_mode": _arm_control_mode(data),
             "mit_kp": _control_gain(data, arm_joints, control_config, "mit_kp", "kp"),
             "mit_kd": _control_gain(data, arm_joints, control_config, "mit_kd", "kd"),
+            # 每关节减速比：电机转 gear_ratio 圈 = 关节转 1 圈
+            "gear_ratio": _gear_ratio(data, arm_joints),
         },
         "gravity_compensation": {
             "kp": _gravity_gain(data, arm_joints, gravity_config, "kp"),
@@ -172,6 +174,35 @@ def _add_runtime_config(data: dict[str, Any]) -> None:
             ),
         }
     }
+
+
+def _gear_ratio(data: dict[str, Any], arm_joints: list[str]) -> list[float]:
+    """Per-joint reduction ratio: motor turns ``r`` -> joint turns 1.
+
+    优先级：
+      1. ``control.gear_ratio``（标量或按 arm_joints 顺序的列表）
+      2. 每个关节自己的 ``joints[].gear_ratio``
+      3. 默认 1.0（直驱）
+    """
+    control_config = data.get("control", {}) or {}
+    if "gear_ratio" in control_config:
+        return _runtime_vector(
+            control_config["gear_ratio"],
+            len(arm_joints),
+            "control.gear_ratio",
+        )
+
+    joint_map = {str(joint.get("name")): joint for joint in data.get("joints", [])}
+    ratios = []
+    for name in arm_joints:
+        joint = joint_map.get(name)
+        if joint is None:
+            raise ValueError(f"groups.arm references unknown joint {name!r}")
+        ratio = float(joint.get("gear_ratio", 1.0))
+        if ratio <= 0.0:
+            raise ValueError(f"{name}.gear_ratio must be positive, got {ratio}")
+        ratios.append(ratio)
+    return ratios
 
 
 def _arm_control_mode(data: dict[str, Any]) -> str:
